@@ -1,0 +1,5 @@
+offer_id,offer_name,offer_category,voucher_value,estimated_cost,max_inventory
+O001,Spa Discount,Beauty,100,50,2000
+O002,E-commerce Discount,Shopping,50,25,5000
+O003,Utility Discount,Shopping,30,15,3000
+O004,Premium Dining,Shopping,120,60,1000
