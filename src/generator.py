@@ -167,10 +167,26 @@ class SyntheticDataGenerator:
         logger.info("Generating customer-offer candidates...")
 
         candidates = pd.merge (customers, offers, how = "cross",)
-        candidates ["eligible_flag"] = (
-            (candidates ["age"] >= 18)
-            & (candidates ["tenure_months"] >= 3)
+        # eligible_flag
+        # Điều kiện nền chung cho mọi offer
+        base_eligible = (candidates["age"] >= 18) & (candidates["tenure_months"] >= 3)
+        # Điều kiện riêng theo từng offer_id (ví dụ dựa trên hành vi/phân khúc sẵn có)
+        offer_cond = (
+        # O001 (Spa Discount): ưu tiên khách có chi tiêu thẻ hoặc số dư khá
+            ((candidates["offer_id"] == "O001") & (candidates["credit_card_spend_3m"] >= 1000))
+            # O002 (E-commerce Discount): điều kiện rộng nhất (chỉ cần dùng app thường xuyên)
+            | ((candidates["offer_id"] == "O002") & (candidates["monthly_app_logins_3m"] >= 3))
+            # O003 (Utility Discount): yêu cầu thâm niên từ 6 tháng trở lên
+            | ((candidates["offer_id"] == "O003") & (candidates["tenure_months"] >= 6))
+            # O004 (Premium Dining): offer cao cấp, yêu cầu thu nhập hoặc chi tiêu thẻ cao
+            | (
+                (candidates["offer_id"] == "O004")
+                & (candidates["tenure_months"] >= 12)
+                & (candidates["credit_card_spend_3m"] >= 3000)
+            )
         )
+        candidates["eligible_flag"] = (base_eligible & offer_cond).astype(int)
+
         baseline_score = (
             -2.5
             + 0.025 * candidates ["digital_engagement_score"]
