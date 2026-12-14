@@ -81,19 +81,55 @@ def solve_offer_mip(data_dir: Path) -> tuple[pd.DataFrame, dict]:
         "assigned_by_offer": chosen.groupby("offer_id")["selected"].count().to_dict(),
     }
     return chosen, summary
+def export_allocation_results(
+    chosen_df: pd.DataFrame,
+    output_dir: Path
+) -> Path:
+
+    # Tạo thư mục output nếu chưa tồn tại
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    # Chọn các cột cần thiết để xuất kết quả
+    allocation_df = chosen_df[
+        [
+            "customer_id",
+            "offer_id",
+            "expected_incremental_conversion",
+            "expected_cost"
+        ]
+    ].copy()
+
+    # Xuất kết quả thành file CSV
+    output_path = output_dir / "voucher_allocation.csv"
+
+    allocation_df.to_csv(
+        output_path,
+        index=False
+    )
+
+    return output_path
 
 
 if __name__ == "__main__":
-    # Xác định thư mục gốc dự án (từ MIP/src/optimizer.py lùi 1 cấp ra MIP)
+
+    # Xác định thư mục gốc dự án
     project_root = Path(__file__).resolve().parents[1]
     data_dir = project_root / "data"
 
-    # Chạy hàm giải MIP và lấy danh sách phân bổ + bảng tổng hợp
+    # Chạy MIP
     chosen_df, summary = solve_offer_mip(data_dir)
 
-    # In kết quả tổng hợp ra màn hình console
+    # In kết quả tổng hợp
     print("Trạng thái:", summary["status"])
     print("Tổng số offer đã gán:", summary["total_assigned"])
     print("Tổng incremental conversion kỳ vọng:", round(summary["total_incremental_conversion"], 4))
     print("Tổng chi phí kỳ vọng:", round(summary["total_expected_cost"], 2))
     print("Số lượng gán theo từng offer:", summary["assigned_by_offer"])
+
+    # Xuất file CSV vào thư mục results
+    output_path = export_allocation_results(
+        chosen_df,
+        project_root / "results"
+    )
+
+    print("File kết quả đã được xuất tại:", output_path)
